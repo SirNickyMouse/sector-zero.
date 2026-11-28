@@ -1141,24 +1141,38 @@ function newspaper(){
 
 function buy(){S.paper=true;note('Газета · выпуск № 184','Куплен утренний выпуск «Городского вестника», № 184.');newspaper()}
 function sit(){
- if(!S.coffee){dialogue('ВНУТРЕННИЙ ГОЛОС','Сначала кофе. Утро должно начинаться в правильном порядке.',[['Заказать кофе',orderCoffee],['Назад',closeDialogue]]);return}
- dialogue('ВНУТРЕННИЙ ГОЛОС','Кофе горячий. На стекле медленно ползут дождевые капли. Газетный киоск виден через дорогу.',[
- ['Почитать газету',()=>{if(S.paper)newspaper();else dialogue('ВНУТРЕННИЙ ГОЛОС','Сначала стоит купить свежий выпуск в киоске.',[['Хорошо',closeDialogue]])}],
- ['Посмотреть на улицу',()=>dialogue('ВНУТРЕННИЙ ГОЛОС','Трамвай уходит за угол. Киоск уже окружили первые покупатели. Город постепенно наполняется голосами.',[['Остаться',closeDialogue]])],
- ['Выйти',()=>{closeDialogue();leave()}]
+ if(!S.coffee){
+  interior('Кафе «24 часа»','Бариста готов принять заказ. У окна свободен столик.',[
+   ['Заказать чёрный кофе',orderCoffee],
+   ['Выйти на улицу',leave]
+  ]);
+  return;
+ }
+ interior('Кафе «24 часа»','Кофе горячий. За окном трамвай скользит по мокрым рельсам. У окна свободен столик.',[
+  ['Почитать газету',()=>{if(S.paper)newspaper();else interior('Кафе «24 часа»','Свежий выпуск ещё не куплен. Газетный киоск находится через дорогу.',[['Понятно',sit],['Выйти на улицу',leave]])}],
+  ['Посмотреть на улицу',()=>interior('Кафе «24 часа»','Трамвай уходит за угол. Киоск уже окружили первые покупатели. Город постепенно наполняется голосами.',[['Остаться за столиком',sit],['Выйти на улицу',leave]])],
+  ['Выйти на улицу',leave]
  ]);
 }
-function orderCoffee(){S.coffee=true;note('Кафе · утренний кофе','Заказан чёрный кофе. Бариста помнит привычный заказ героя.');dialogue('БАРИСТА','— Чёрный, как обычно? Сейчас будет. Сегодня утром опять звонили из типографии. Странные у них дела.',[['Сесть у окна',sit],['Поблагодарить',closeDialogue]])}
+function orderCoffee(){
+ S.coffee=true;
+ note('Кафе · утренний кофе','Заказан чёрный кофе. Бариста помнит привычный заказ героя.');
+ interior('Кафе «24 часа»','Бариста кивает и вскоре ставит перед Виктором чашку чёрного кофе.\n\n— Сегодня утром опять звонили из типографии. Странные у них дела.',[
+  ['Сесть у окна',sit],
+  ['Поблагодарить бариста',()=>interior('Кафе «24 часа»','Бариста возвращается к стойке. Кофе ещё горячий, а утренний выпуск можно почитать за столиком.',[['Сесть у окна',sit],['Выйти на улицу',leave]])],
+  ['Выйти на улицу',leave]
+ ]);
+}
 function kiosk(){
  interior('Газетный киоск','Свежий выпуск «Городского вестника». Продавец придерживает стопку газет ладонью, чтобы ветер не перелистнул страницы.',[
- ['Поговорить с продавцом',()=>dialogue('ПРОДАВЕЦ КИОСКА','— Доброе утро. Сегодня город проснулся раньше обычного. Газету берёте?',[['Купить газету',buy],['Спросить о городе',()=>dialogue('ПРОДАВЕЦ КИОСКА','— Да всё как всегда. Только типография опять прислала странную корректуру. Не моё дело, конечно.',[['Купить выпуск',buy],['Попрощаться',closeDialogue]])],['Попрощаться',closeDialogue]])],
- ['Осмотреть стопку',()=>dialogue('ВНУТРЕННИЙ ГОЛОС','Свежая бумага ещё пахнет типографской краской. На верхнем экземпляре заметна красная метка возле последней полосы.',[['Купить выпуск',buy],['Назад',closeDialogue]])],
- ['Выйти на улицу',leave]
- ]);
-}
-function cafe(){
- interior('Кафе «24 часа»','Внутри пахнет свежемолотым кофе и тёплым деревом. За окном трамвай скользит по мокрым рельсам. У окна свободен столик.',[
- ['Заказать чёрный кофе',orderCoffee],['Выбрать столик у окна',sit],['Выйти на улицу',leave]
+  ['Поговорить с продавцом',()=>interior('Газетный киоск','— Доброе утро. Сегодня город проснулся раньше обычного. Газету берёте? На последней полосе сегодня странное объявление.',[
+   ['Купить газету',buy],
+   ['Спросить о городе',()=>interior('Газетный киоск','— Да всё как всегда. Только типография опять прислала странную корректуру. Не моё дело, конечно.',[['Купить выпуск',buy],['Попрощаться',()=>interior('Газетный киоск','Продавец возвращается к своим газетам.',[['Выйти на улицу',leave]])]])],
+   ['Выйти на улицу',leave]
+  ])],
+  ['Осмотреть стопку',()=>interior('Газетный киоск','Свежая бумага ещё пахнет типографской краской. На верхнем экземпляре заметна красная метка возле последней полосы.',[['Купить выпуск',buy],['Назад',kiosk],['Выйти на улицу',leave]])],
+  ['Купить газету',buy],
+  ['Выйти на улицу',leave]
  ]);
 }
 function interact(id){
@@ -1191,17 +1205,13 @@ function case001HideScreens(){['tower-screen','office-screen','greif-screen'].fo
 function case001ShowScreen(id){case001HideScreens();$(id).classList.add('active')}
 function case001MapItem(id,title,description,status,disabled){return '<button class="map-location" data-case-destination="'+id+'" '+(disabled?'disabled':'')+'><span class="map-location-title">'+title+'</span><span class="map-location-description">'+description+'</span><span class="map-location-status">'+status+'</span></button>'}
 function case001OpenMap(){
- const modal=$('modal'),host=$('modalContent'),interiorPanel=$('interior'),dialoguePanel=$('dialogue');
- if(!modal||!host||!interiorPanel||!dialoguePanel){
-  console.error('Карта: не найдены обязательные элементы интерфейса',{modal,host,interiorPanel,dialoguePanel});
-  toast('Не удалось открыть карту. Обновите страницу.');
-  return;
- }
+ const modal=$('modal'),host=$('modalContent');
+ if(!modal||!host){toast('Карта не может открыться: интерфейс не загружен.');return}
  try{
   clearTimeout(dialogueTurnTimer);
   S.dialogue=false;
-  dialoguePanel.hidden=true;
-  interiorPanel.hidden=true;
+  $('dialogue').hidden=true;
+  $('interior').hidden=true;
   S.inside=false;
   let content='<div class="case-kicker">ЭЙЗЕНБРУК · ДЕЛО № 001</div><h2>Карта расследования</h2><p class="map-intro">Выберите место, куда Виктор может отправиться.</p><div class="map-grid">';
   content+=case001MapItem('city','Центральный район','Газетный киоск, кафе и улицы Эйзенбрука.','ДОСТУП ОТКРЫТ',false);
@@ -1214,25 +1224,23 @@ function case001OpenMap(){
   content+='</div><div class="map-footer"><span>Прогресс сохраняется на этом устройстве.</span><button class="action-btn" id="caseMapClose" type="button">Закрыть карту</button></div>';
   host.innerHTML=content;
   modal.hidden=false;
-  modal.style.display='grid';
+  modal.style.removeProperty('display');
   modal.style.zIndex='260';
   host.querySelectorAll('[data-case-destination]').forEach(button=>{
-   button.onclick=()=>{
-    const destination=button.getAttribute('data-case-destination');
+   button.addEventListener('click',()=>{
+    const destination=button.dataset.caseDestination;
     modal.hidden=true;
-    modal.style.display='';
     case001GoTo(destination);
-   };
+   });
   });
-  const closeButton=$('caseMapClose');
-  if(closeButton)closeButton.onclick=()=>{modal.hidden=true;modal.style.display='';};
+  $('caseMapClose').onclick=()=>{modal.hidden=true;};
  }catch(err){
   console.error('Ошибка открытия карты расследования:',err);
   modal.hidden=true;
-  modal.style.display='';
-  toast('Не удалось открыть карту. Попробуйте обновить страницу.');
+  toast('Ошибка карты. Подробности записаны в консоль.');
  }
 }
+
 function case001GoTo(dest){
  $('modal').hidden=true;closeDialogue();$('interior').hidden=true;S.inside=false;
  case001Progress.current=dest;case001SaveProgress();
@@ -1330,7 +1338,7 @@ function case001OpenRoom(floor,index){
  $('modalContent').innerHTML='<div class="case-kicker">ЗАВОД «ГРЕЙФ» · ОСМОТР ПОМЕЩЕНИЯ</div><h2>'+item[0]+'</h2><p>'+item[1]+'</p><p class="small-muted">В этой версии пролога помещение доступно для осмотра, но отдельные материалы и улики будут добавлены после утверждения содержания дела.</p><div class="dialogue-actions"><button class="action-btn" id="roomClose">Вернуться</button></div>';
  $('modal').hidden=false;$('roomClose').onclick=()=>$('modal').hidden=true;
 }
-$('mapBtn').onclick=(e)=>{if(e)e.preventDefault();case001OpenMap();};
+$('mapBtn').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();case001OpenMap();});
 $('towerBackMap').onclick=case001OpenMap;
 $('officeBackMap').onclick=case001OpenMap;
 $('greifBackMap').onclick=case001OpenMap;
