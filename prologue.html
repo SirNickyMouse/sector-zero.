@@ -1043,8 +1043,9 @@ function updateNear(){
   n.dataset.wasGreeting=greetingRange?'true':'false';
   n.dataset.attention=(close||n===activeConversationNpc)?'true':'false';
  });
- $('contextBtn').classList.toggle('show',!!S.near&&!S.inside&&!S.dialogue);
- if(S.near){$('contextBtn').childNodes[0].textContent=O[S.near].label;$('contextSub').textContent=O[S.near].sub}
+ const contextAllowed=!!S.near&&!['kiosk','cafe'].includes(S.near);
+ $('contextBtn').classList.toggle('show',contextAllowed&&!S.inside&&!S.dialogue);
+ if(contextAllowed){$('contextBtn').childNodes[0].textContent=O[S.near].label;$('contextSub').textContent=O[S.near].sub}
  document.querySelectorAll('.hotspot').forEach(b=>b.classList.toggle('near',b.dataset.target===S.near));
 }
 function place(){hero.style.left=S.x+'px';hero.style.setProperty('--facing',String(S.dir));hero.dataset.state=S.moving?'walking':(S.dialogue||S.inside?'interacting':'idle');hero.style.transform='translateX(-50%) scaleX('+S.dir+')';camera();updateNear()}
@@ -1114,7 +1115,7 @@ function interior(title,words,choices){
  $('interiorExit').onclick=(e)=>{if(e)e.preventDefault();leave();};
  $('interior').hidden=false;updateNear();
 }
-function leave(){S.inside=false;$('interior').hidden=true;updateNear()}
+function leave(){closeDialogue();S.inside=false;$('interior').hidden=true;updateNear()}
 function newspaper(){
  $('modalContent').innerHTML='<div class="paper"><div class="date">ЭЙЗЕНБРУК · СРЕДА, 14 ОКТЯБРЯ · ВЫПУСК № 184</div><h2>ГОРОДСКОЙ ВЕСТНИК</h2><h3>АНОНИМНОЕ ОБЪЯВЛЕНИЕ</h3><p>На последней полосе, среди городских объявлений, напечатано короткое стихотворение. Под ним нет ни имени, ни обратного адреса.</p><div class="classified"><p>Стою над городом, встречая рассвет,<br>Храню поколений забытый секрет.<br>Меня миновали и годы, и дни,<br>Помнят о прошлом лишь стены одни.</p></div><div class="answer-row"><label for="towerAnswer">Куда ведёт загадка?</label><input id="towerAnswer" type="text" autocomplete="off" placeholder="Ваш ответ" '+(case001Progress.towerUnlocked?'disabled value="Ответ найден"':'')+'><button class="action-btn" id="checkTowerAnswer" '+(case001Progress.towerUnlocked?'disabled':'')+'>Проверить</button></div><p class="answer-feedback" id="towerAnswerFeedback">'+(case001Progress.towerUnlocked?'Загадка уже разгадана.':'')+'</p></div><div class="dialogue-actions" style="margin-top:14px"><button class="action-btn" id="paperSave">Записать стихотворение</button><button class="action-btn" id="paperClose">Закрыть газету</button></div>';
  $('modal').hidden=false;
