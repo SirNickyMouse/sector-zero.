@@ -1191,24 +1191,47 @@ function case001HideScreens(){['tower-screen','office-screen','greif-screen'].fo
 function case001ShowScreen(id){case001HideScreens();$(id).classList.add('active')}
 function case001MapItem(id,title,description,status,disabled){return '<button class="map-location" data-case-destination="'+id+'" '+(disabled?'disabled':'')+'><span class="map-location-title">'+title+'</span><span class="map-location-description">'+description+'</span><span class="map-location-status">'+status+'</span></button>'}
 function case001OpenMap(){
+ const modal=$('modal'),host=$('modalContent'),interiorPanel=$('interior'),dialoguePanel=$('dialogue');
+ if(!modal||!host||!interiorPanel||!dialoguePanel){
+  console.error('Карта: не найдены обязательные элементы интерфейса',{modal,host,interiorPanel,dialoguePanel});
+  toast('Не удалось открыть карту. Обновите страницу.');
+  return;
+ }
  try{
-  closeDialogue();
-  $('interior').hidden=true;S.inside=false;
-  const modal=$('modal'),host=$('modalContent');
+  clearTimeout(dialogueTurnTimer);
+  S.dialogue=false;
+  dialoguePanel.hidden=true;
+  interiorPanel.hidden=true;
+  S.inside=false;
   let content='<div class="case-kicker">ЭЙЗЕНБРУК · ДЕЛО № 001</div><h2>Карта расследования</h2><p class="map-intro">Выберите место, куда Виктор может отправиться.</p><div class="map-grid">';
   content+=case001MapItem('city','Центральный район','Газетный киоск, кафе и улицы Эйзенбрука.','ДОСТУП ОТКРЫТ',false);
   if(case001Progress.towerUnlocked)content+=case001MapItem('tower','Старая часовая башня','Место, указанное в анонимном стихотворении.','ДОСТУП ОТКРЫТ',false);
   if(case001Progress.letterFound){
    content+=case001MapItem('office','Кабинет Виктора','Навести справки о заводе и связаться с охраной.','ДОСТУП ОТКРЫТ',false);
-   let status=case001Progress.factoryAccess?'ПОЛНЫЙ ДОСТУП':case001Progress.meetingScheduled?'ВСТРЕЧА НАЗНАЧЕНА':'ОБЪЕКТ ОТМЕЧЕН · ДОСТУП ЗАКРЫТ';
+   const status=case001Progress.factoryAccess?'ПОЛНЫЙ ДОСТУП':case001Progress.meetingScheduled?'ВСТРЕЧА НАЗНАЧЕНА':'ОБЪЕКТ ОТМЕЧЕН · ДОСТУП ЗАКРЫТ';
    content+=case001MapItem('greif','Завод «Грейф»','Законсервированное предприятие на окраине Эйзенбрука.',status,false);
   }
   content+='</div><div class="map-footer"><span>Прогресс сохраняется на этом устройстве.</span><button class="action-btn" id="caseMapClose" type="button">Закрыть карту</button></div>';
   host.innerHTML=content;
-  modal.hidden=false;modal.style.display='grid';modal.style.zIndex='260';
-  document.querySelectorAll('[data-case-destination]').forEach(b=>b.addEventListener('click',()=>{const dest=b.dataset.caseDestination;modal.hidden=true;modal.style.display='';case001GoTo(dest)}));
-  $('caseMapClose').onclick=()=>{modal.hidden=true;modal.style.display=''};
- }catch(err){console.error('Не удалось открыть карту расследования',err);toast('Карта временно недоступна. Попробуйте ещё раз.')}
+  modal.hidden=false;
+  modal.style.display='grid';
+  modal.style.zIndex='260';
+  host.querySelectorAll('[data-case-destination]').forEach(button=>{
+   button.onclick=()=>{
+    const destination=button.getAttribute('data-case-destination');
+    modal.hidden=true;
+    modal.style.display='';
+    case001GoTo(destination);
+   };
+  });
+  const closeButton=$('caseMapClose');
+  if(closeButton)closeButton.onclick=()=>{modal.hidden=true;modal.style.display='';};
+ }catch(err){
+  console.error('Ошибка открытия карты расследования:',err);
+  modal.hidden=true;
+  modal.style.display='';
+  toast('Не удалось открыть карту. Попробуйте обновить страницу.');
+ }
 }
 function case001GoTo(dest){
  $('modal').hidden=true;closeDialogue();$('interior').hidden=true;S.inside=false;
@@ -1308,7 +1331,6 @@ function case001OpenRoom(floor,index){
  $('modal').hidden=false;$('roomClose').onclick=()=>$('modal').hidden=true;
 }
 $('mapBtn').onclick=(e)=>{if(e)e.preventDefault();case001OpenMap();};
-$('mapBtn').addEventListener('touchend',e=>{e.preventDefault();case001OpenMap();},{passive:false});
 $('towerBackMap').onclick=case001OpenMap;
 $('officeBackMap').onclick=case001OpenMap;
 $('greifBackMap').onclick=case001OpenMap;
