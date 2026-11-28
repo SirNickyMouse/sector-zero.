@@ -389,6 +389,22 @@
 .small-muted{font-size:11px!important;color:#938b80!important}
 @media(max-width:600px){.map-grid{grid-template-columns:1fr}.map-location{padding:11px}.map-location-title{font-size:14px}}
 
+
+/* Navigation and exit reliability pass */
+.topbar{position:relative;z-index:120}
+#mapBtn{position:relative;z-index:121;pointer-events:auto;touch-action:manipulation}
+.modal{z-index:260}
+.modal[hidden]{display:none!important}
+.interior{z-index:240}
+.interior .card{min-height:0;max-height:calc(100% - 12px);overflow:hidden}
+.interior .scene-actions{min-height:0;flex:1 1 auto;overflow:auto}
+.interior-exit{position:relative;z-index:5;display:block!important;flex:0 0 auto;min-height:48px;padding-top:10px;margin-top:8px;background:#111214}
+.interior-exit button{display:block!important;min-height:44px;width:100%;touch-action:manipulation}
+#modal .card>.dialogue-actions{position:sticky;bottom:-15px;z-index:10;display:flex;flex-wrap:wrap;padding:12px 0 0;background:linear-gradient(180deg,#17171700,#171717 24%)}
+#paperClose{min-height:44px;min-width:145px}
+.map-grid{position:relative;z-index:2}
+.map-location{min-height:72px;touch-action:manipulation}
+
 </style>
 </head>
 <body>
@@ -1095,7 +1111,7 @@ function interior(title,words,choices){
  $('interiorKicker').textContent='ЭЙЗЕНБРУК · ОСЕНЬ';
  let host=$('interiorActions');host.innerHTML='';
  choices.filter(c=>c[0]!=='Выйти на улицу').forEach(c=>{let b=document.createElement('button');b.className='action-btn';b.textContent=c[0];b.onclick=c[1];host.append(b)});
- $('interiorExit').onclick=leave;
+ $('interiorExit').onclick=(e)=>{if(e)e.preventDefault();leave();};
  $('interior').hidden=false;updateNear();
 }
 function leave(){S.inside=false;$('interior').hidden=true;updateNear()}
@@ -1103,11 +1119,12 @@ function newspaper(){
  $('modalContent').innerHTML='<div class="paper"><div class="date">ЭЙЗЕНБРУК · СРЕДА, 14 ОКТЯБРЯ · ВЫПУСК № 184</div><h2>ГОРОДСКОЙ ВЕСТНИК</h2><h3>АНОНИМНОЕ ОБЪЯВЛЕНИЕ</h3><p>На последней полосе, среди городских объявлений, напечатано короткое стихотворение. Под ним нет ни имени, ни обратного адреса.</p><div class="classified"><p>Стою над городом, встречая рассвет,<br>Храню поколений забытый секрет.<br>Меня миновали и годы, и дни,<br>Помнят о прошлом лишь стены одни.</p></div><div class="answer-row"><label for="towerAnswer">Куда ведёт загадка?</label><input id="towerAnswer" type="text" autocomplete="off" placeholder="Ваш ответ" '+(case001Progress.towerUnlocked?'disabled value="Ответ найден"':'')+'><button class="action-btn" id="checkTowerAnswer" '+(case001Progress.towerUnlocked?'disabled':'')+'>Проверить</button></div><p class="answer-feedback" id="towerAnswerFeedback">'+(case001Progress.towerUnlocked?'Загадка уже разгадана.':'')+'</p></div><div class="dialogue-actions" style="margin-top:14px"><button class="action-btn" id="paperSave">Записать стихотворение</button><button class="action-btn" id="paperClose">Закрыть газету</button></div>';
  $('modal').hidden=false;
  $('paperSave').onclick=()=>{note('Газета · анонимное стихотворение','На последней полосе выпуска № 184 опубликовано анонимное стихотворение:\\n«Стою над городом, встречая рассвет…»');toast('Стихотворение записано в блокнот')};
- $('paperClose').onclick=()=>$('modal').hidden=true;
+ $('paperClose').onclick=()=>{$('modal').hidden=true;$('modal').style.display='';};
  $('checkTowerAnswer').onclick=()=>{
   const answer=($('towerAnswer').value||'').trim().toLocaleLowerCase('ru-RU').replace(/[ё]/g,'е').replace(/[^а-я ]/g,' ').replace(/\s+/g,' ').trim();
-  const accepted=['башня','башня с часами','часовая башня','старая часовая башня','старая башня с часами','старая башня','башня часов','часовая'];
-  if(accepted.includes(answer)){
+  const accepted=['башня','башня с часами','часовая башня','старая часовая башня','старая башня с часами','старая башня','башня часов','часовая','часовая башня с часами'];
+  const isTowerAnswer=accepted.includes(answer)||(answer.includes('башн')&&answer.includes('час'));
+  if(isTowerAnswer){
    case001Progress.towerUnlocked=true;case001SaveProgress();
    note('Разгадка · старая часовая башня','Анонимное стихотворение указывает на старую часовую башню Эйзенбрука.');
    $('towerAnswerFeedback').textContent='Верно. На городской карте появилась новая отметка.';
@@ -1174,19 +1191,24 @@ function case001HideScreens(){['tower-screen','office-screen','greif-screen'].fo
 function case001ShowScreen(id){case001HideScreens();$(id).classList.add('active')}
 function case001MapItem(id,title,description,status,disabled){return '<button class="map-location" data-case-destination="'+id+'" '+(disabled?'disabled':'')+'><span class="map-location-title">'+title+'</span><span class="map-location-description">'+description+'</span><span class="map-location-status">'+status+'</span></button>'}
 function case001OpenMap(){
- closeDialogue();$('interior').hidden=true;S.inside=false;
- let content='<div class="case-kicker">ЭЙЗЕНБРУК · ДЕЛО № 001</div><h2>Карта расследования</h2><p class="map-intro">Выберите место, куда Виктор может отправиться.</p><div class="map-grid">';
- content+=case001MapItem('city','Центральный район','Знакомство с городом, газетный киоск и кафе.','ТЕКУЩАЯ ЛОКАЦИЯ',false);
- if(case001Progress.towerUnlocked)content+=case001MapItem('tower','Старая часовая башня','Место, указанное в анонимном стихотворении.','ДОСТУП ОТКРЫТ',false);
- if(case001Progress.letterFound){
-  content+=case001MapItem('office','Кабинет Виктора','Навести справки о заводе и связаться с охраной.','ДОСТУП ОТКРЫТ',false);
-  let status=case001Progress.factoryAccess?'ПОЛНЫЙ ДОСТУП':case001Progress.meetingScheduled?'ВСТРЕЧА НАЗНАЧЕНА':'ОБЪЕКТ ОТМЕЧЕН · ДОСТУП ЗАКРЫТ';
-  content+=case001MapItem('greif','Завод «Грейф»','Законсервированное предприятие на окраине Эйзенбрука.',status,false);
- }
- content+='</div><div class="map-footer"><span>Прогресс сохраняется на этом устройстве.</span><button class="action-btn" id="caseMapClose">Закрыть карту</button></div>';
- $('modalContent').innerHTML=content;$('modal').hidden=false;
- document.querySelectorAll('[data-case-destination]').forEach(b=>b.onclick=()=>{const dest=b.dataset.caseDestination;$('modal').hidden=true;case001GoTo(dest)});
- $('caseMapClose').onclick=()=>$('modal').hidden=true;
+ try{
+  closeDialogue();
+  $('interior').hidden=true;S.inside=false;
+  const modal=$('modal'),host=$('modalContent');
+  let content='<div class="case-kicker">ЭЙЗЕНБРУК · ДЕЛО № 001</div><h2>Карта расследования</h2><p class="map-intro">Выберите место, куда Виктор может отправиться.</p><div class="map-grid">';
+  content+=case001MapItem('city','Центральный район','Газетный киоск, кафе и улицы Эйзенбрука.','ДОСТУП ОТКРЫТ',false);
+  if(case001Progress.towerUnlocked)content+=case001MapItem('tower','Старая часовая башня','Место, указанное в анонимном стихотворении.','ДОСТУП ОТКРЫТ',false);
+  if(case001Progress.letterFound){
+   content+=case001MapItem('office','Кабинет Виктора','Навести справки о заводе и связаться с охраной.','ДОСТУП ОТКРЫТ',false);
+   let status=case001Progress.factoryAccess?'ПОЛНЫЙ ДОСТУП':case001Progress.meetingScheduled?'ВСТРЕЧА НАЗНАЧЕНА':'ОБЪЕКТ ОТМЕЧЕН · ДОСТУП ЗАКРЫТ';
+   content+=case001MapItem('greif','Завод «Грейф»','Законсервированное предприятие на окраине Эйзенбрука.',status,false);
+  }
+  content+='</div><div class="map-footer"><span>Прогресс сохраняется на этом устройстве.</span><button class="action-btn" id="caseMapClose" type="button">Закрыть карту</button></div>';
+  host.innerHTML=content;
+  modal.hidden=false;modal.style.display='grid';modal.style.zIndex='260';
+  document.querySelectorAll('[data-case-destination]').forEach(b=>b.addEventListener('click',()=>{const dest=b.dataset.caseDestination;modal.hidden=true;modal.style.display='';case001GoTo(dest)}));
+  $('caseMapClose').onclick=()=>{modal.hidden=true;modal.style.display=''};
+ }catch(err){console.error('Не удалось открыть карту расследования',err);toast('Карта временно недоступна. Попробуйте ещё раз.')}
 }
 function case001GoTo(dest){
  $('modal').hidden=true;closeDialogue();$('interior').hidden=true;S.inside=false;
@@ -1285,7 +1307,8 @@ function case001OpenRoom(floor,index){
  $('modalContent').innerHTML='<div class="case-kicker">ЗАВОД «ГРЕЙФ» · ОСМОТР ПОМЕЩЕНИЯ</div><h2>'+item[0]+'</h2><p>'+item[1]+'</p><p class="small-muted">В этой версии пролога помещение доступно для осмотра, но отдельные материалы и улики будут добавлены после утверждения содержания дела.</p><div class="dialogue-actions"><button class="action-btn" id="roomClose">Вернуться</button></div>';
  $('modal').hidden=false;$('roomClose').onclick=()=>$('modal').hidden=true;
 }
-$('mapBtn').addEventListener('click',case001OpenMap);
+$('mapBtn').onclick=(e)=>{if(e)e.preventDefault();case001OpenMap();};
+$('mapBtn').addEventListener('touchend',e=>{e.preventDefault();case001OpenMap();},{passive:false});
 $('towerBackMap').onclick=case001OpenMap;
 $('officeBackMap').onclick=case001OpenMap;
 $('greifBackMap').onclick=case001OpenMap;
