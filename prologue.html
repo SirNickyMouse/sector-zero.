@@ -1108,14 +1108,19 @@ function closeDialogue(){
  updateNear();
 }
 function interior(title,words,choices){
- S.inside=true;$('interiorTitle').textContent=title;$('interiorText').textContent=words;
+ closeDialogue();
+ $('modal').hidden=true;
+ S.inside=true;
+ $('interiorTitle').textContent=title;$('interiorText').textContent=words;
  $('interiorKicker').textContent='ЭЙЗЕНБРУК · ОСЕНЬ';
  let host=$('interiorActions');host.innerHTML='';
- choices.filter(c=>c[0]!=='Выйти на улицу').forEach(c=>{let b=document.createElement('button');b.className='action-btn';b.textContent=c[0];b.onclick=c[1];host.append(b)});
- $('interiorExit').onclick=(e)=>{if(e)e.preventDefault();leave();};
- $('interior').hidden=false;updateNear();
+ choices.filter(c=>c[0]!=='Выйти на улицу').forEach(c=>{let b=document.createElement('button');b.type='button';b.className='action-btn';b.textContent=c[0];b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();c[1]()});host.append(b)});
+ const exit=$('interiorExit');
+ exit.type='button';exit.disabled=false;exit.style.pointerEvents='auto';
+ exit.onclick=(e)=>{e.preventDefault();e.stopPropagation();leave();};
+ $('interior').hidden=false;$('interior').style.display='grid';updateNear();
 }
-function leave(){closeDialogue();S.inside=false;$('interior').hidden=true;updateNear()}
+function leave(){closeDialogue();S.inside=false;$('interior').hidden=true;$('interior').style.display='none';updateNear()}
 function newspaper(){
  $('modalContent').innerHTML='<div class="paper"><div class="date">ЭЙЗЕНБРУК · СРЕДА, 14 ОКТЯБРЯ · ВЫПУСК № 184</div><h2>ГОРОДСКОЙ ВЕСТНИК</h2><h3>АНОНИМНОЕ ОБЪЯВЛЕНИЕ</h3><p>На последней полосе, среди городских объявлений, напечатано короткое стихотворение. Под ним нет ни имени, ни обратного адреса.</p><div class="classified"><p>Стою над городом, встречая рассвет,<br>Храню поколений забытый секрет.<br>Меня миновали и годы, и дни,<br>Помнят о прошлом лишь стены одни.</p></div><div class="answer-row"><label for="towerAnswer">Куда ведёт загадка?</label><input id="towerAnswer" type="text" autocomplete="off" placeholder="Ваш ответ" '+(case001Progress.towerUnlocked?'disabled value="Ответ найден"':'')+'><button class="action-btn" id="checkTowerAnswer" '+(case001Progress.towerUnlocked?'disabled':'')+'>Проверить</button></div><p class="answer-feedback" id="towerAnswerFeedback">'+(case001Progress.towerUnlocked?'Загадка уже разгадана.':'')+'</p></div><div class="dialogue-actions" style="margin-top:14px"><button class="action-btn" id="paperSave">Записать стихотворение</button><button class="action-btn" id="paperClose">Закрыть газету</button></div>';
  $('modal').hidden=false;
@@ -1164,6 +1169,13 @@ function orderCoffee(){
   ['Выйти на улицу',leave]
  ]);
 }
+function cafe(){
+ interior('Кафе «24 часа»','В кафе пахнет свежим кофе. За стойкой бариста протирает чашки; у окна свободен столик.',[
+  ['Заказать чёрный кофе',orderCoffee],
+  ['Осмотреть зал',()=>interior('Кафе «24 часа»','Небольшой зал почти пуст. У окна лежит свежий городской выпуск, а за стеклом медленно проходит трамвай.',[['Заказать кофе',orderCoffee],['Выйти на улицу',leave]])],
+  ['Выйти на улицу',leave]
+ ]);
+}
 function kiosk(){
  interior('Газетный киоск','Свежий выпуск «Городского вестника». Продавец придерживает стопку газет ладонью, чтобы ветер не перелистнул страницы.',[
   ['Поговорить с продавцом',()=>interior('Газетный киоск','— Доброе утро. Сегодня город проснулся раньше обычного. Газету берёте? На последней полосе сегодня странное объявление.',[
@@ -1202,8 +1214,8 @@ function focusLocation(id){
 const case001Progress={towerUnlocked:false,letterFound:false,researchDone:false,meetingScheduled:false,factoryAccess:false,current:"city"};
 try{Object.assign(case001Progress,JSON.parse(localStorage.getItem('sz-case001-progress-v1')||'{}'))}catch{}
 function case001SaveProgress(){try{localStorage.setItem('sz-case001-progress-v1',JSON.stringify(case001Progress))}catch(e){console.warn('Не удалось сохранить прогресс',e)}}
-function case001HideScreens(){['tower-screen','office-screen','greif-screen'].forEach(id=>$(id).classList.remove('active'))}
-function case001ShowScreen(id){case001HideScreens();$(id).classList.add('active')}
+function case001HideScreens(){['tower-screen','office-screen','greif-screen'].forEach(id=>{const el=$(id);el.classList.remove('active');el.style.display='none'})}
+function case001ShowScreen(id){case001HideScreens();const el=$(id);el.classList.add('active');el.style.display='block'}
 function case001MapItem(id,title,description,status,disabled){return '<button class="map-location" data-case-destination="'+id+'" '+(disabled?'disabled':'')+'><span class="map-location-title">'+title+'</span><span class="map-location-description">'+description+'</span><span class="map-location-status">'+status+'</span></button>'}
 function case001OpenMap(){
  const modal=$('modal'),host=$('modalContent');
@@ -1228,13 +1240,15 @@ function case001OpenMap(){
   modal.style.removeProperty('display');
   modal.style.zIndex='260';
   host.querySelectorAll('[data-case-destination]').forEach(button=>{
-   button.addEventListener('click',()=>{
+   button.type='button';
+   button.onclick=(event)=>{
+    event.preventDefault();event.stopPropagation();
     const destination=button.dataset.caseDestination;
-    modal.hidden=true;
+    modal.hidden=true;modal.style.display='none';
     case001GoTo(destination);
-   });
+   };
   });
-  $('caseMapClose').onclick=()=>{modal.hidden=true;};
+  $('caseMapClose').onclick=(event)=>{event.preventDefault();modal.hidden=true;modal.style.display='none';};
  }catch(err){
   console.error('Ошибка открытия карты расследования:',err);
   modal.hidden=true;
@@ -1243,22 +1257,23 @@ function case001OpenMap(){
 }
 
 function case001GoTo(dest){
- $('modal').hidden=true;closeDialogue();$('interior').hidden=true;S.inside=false;
+ const modal=$('modal');modal.hidden=true;modal.style.display='none';
+ closeDialogue();$('interior').hidden=true;$('interior').style.display='none';S.inside=false;
  case001Progress.current=dest;case001SaveProgress();
- if(dest==='city'){case001HideScreens();$('objective').textContent=case001Progress.towerUnlocked?'На карте отмечена старая часовая башня.':'Осмотреть город и купить свежую газету.';camera();return}
+ if(dest==='city'){case001HideScreens();$('world').style.display='block';$('objective').textContent=case001Progress.towerUnlocked?'На карте отмечена старая часовая башня.':'Осмотреть город и купить свежую газету.';camera();place();return}
  if(dest==='tower'){
   if(!case001Progress.towerUnlocked){toast('Сначала нужно разгадать стихотворение в газете.');return}
-  case001ShowScreen('tower-screen');case001TowerView('front');$('objective').textContent='Осмотреть старую часовую башню.';return
+  $('world').style.display='none';case001ShowScreen('tower-screen');case001TowerView('front');$('objective').textContent='Осмотреть старую часовую башню.';return
  }
  if(dest==='office'){
   if(!case001Progress.letterFound){toast('Пока нет причины возвращаться в кабинет.');return}
-  case001ShowScreen('office-screen');$('objective').textContent=case001Progress.researchDone?'Позвонить начальнику охраны «Грейфа».':'Навести справки о заводе «Грейф».';
+  $('world').style.display='none';case001ShowScreen('office-screen');$('objective').textContent=case001Progress.researchDone?'Позвонить начальнику охраны «Грейфа».':'Навести справки о заводе «Грейф».';
   if(!case001Progress.researchDone)dialogue('ВНУТРЕННИЙ ГОЛОС','Письмо указывает на «Грейф», но этого мало. Нужно выяснить, что это за предприятие и кто отвечает за доступ на его территорию.',[['Осмотреть кабинет',closeDialogue]]);
   return
  }
  if(dest==='greif'){
   if(!case001Progress.letterFound){toast('Завод пока не отмечен на карте.');return}
-  case001ShowScreen('greif-screen');case001ShowGreifState();
+  $('world').style.display='none';case001ShowScreen('greif-screen');case001ShowGreifState();
   $('objective').textContent=case001Progress.factoryAccess?'Осмотреть завод «Грейф».':case001Progress.meetingScheduled?'Встретиться с начальником охраны у проходной.':'Выяснить, как попасть на территорию «Грейфа».';
   if(!case001Progress.factoryAccess&&!case001Progress.meetingScheduled)dialogue('ВНУТРЕННИЙ ГОЛОС','Законсервированный завод, закрытая территория. Без разрешения охраны внутрь не попасть. Сначала нужно узнать, кто отвечает за объект.',[['Вернуться к карте',closeDialogue]]);
   return
@@ -1362,7 +1377,7 @@ function case001Restore(){
  if(current==='tower'&&case001Progress.towerUnlocked)case001GoTo('tower');
  else if(current==='office'&&case001Progress.letterFound)case001GoTo('office');
  else if(current==='greif'&&case001Progress.letterFound)case001GoTo('greif');
- else{case001Progress.current='city';case001SaveProgress();case001HideScreens()}
+ else{case001Progress.current='city';case001SaveProgress();case001HideScreens();$('world').style.display='block'}
 }
 
 $('start').onclick=()=>{$('intro').hidden=true;startStreetLife();camera();dialogue('ВНУТРЕННИЙ ГОЛОС','Виктор Хольц уже несколько дней в отпуске. Город просыпается после ночного дождя, а привычка начинать утро с газеты никуда не делась. Кофе, свежий выпуск и немного пройтись — ничего необычного.',[['Осмотреть улицу',()=>{closeDialogue();case001Restore()}]])};
